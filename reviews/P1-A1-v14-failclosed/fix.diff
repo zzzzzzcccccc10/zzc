@@ -1,0 +1,87 @@
+--- /tmp/zzc/reviews/P1-A2-v14/snapshot/astrbot_plugin_tool_xml_guard/main.py	2026-11-20 23:38:51.963252697 +0800
++++ /tmp/p1a1_fc/tool_xml_guard.py	2026-11-22 12:49:58.943358335 +0800
+@@ -38,6 +38,7 @@
+ - 与保护区相交的完整结构整体跳过（R1-f），其内部标记不再回流 R2/R3。
+ """
+ 
++import asyncio
+ import re
+ import subprocess
+ import sys
+@@ -995,33 +996,33 @@
+             result = event.get_result()
+             if result is not None:
+                 result.chain = []
+-        except Exception:
+-            pass
++        except Exception as e:  # noqa: BLE001
++            logger.warning(
++                f"[tool_xml_guard] _stop 清链失败（{type(e).__name__}）req={_rid(event)}")
+         try:
+             event.stop_event()
+-        except Exception:
+-            pass
++        except Exception as e:  # noqa: BLE001
++            logger.warning(
++                f"[tool_xml_guard] _stop 停止事件失败（{type(e).__name__}）req={_rid(event)}")
+ 
+     # AstrBot 的 handler 按 -priority 排序（priority 越大越先跑），
+     # 所以"最后一道清洗"要用最小 priority，保证在所有会改 chain 的钩子之后执行。
+     @filter.on_decorating_result(priority=-1000000)
+     async def guard(self, event: AstrMessageEvent) -> None:
++        # 2026-11-22（P3 fail-open 修复）：读取结果、链遍历、文本访问、has_marker、
++        # parse_invokes、finalize_text、链更新全部放在同一个异常边界内。
+         try:
+             result = event.get_result()
+-        except Exception as e:  # noqa: BLE001
+-            self._stop(event, f"读取结果失败（{type(e).__name__}）")
+-            return
+-        if result is None or not result.chain:
+-            return
+-
+-        targets = [
+-            comp for comp in result.chain
+-            if isinstance(comp, Plain) and has_marker(comp.text or "")
+-        ]
+-        if not targets:
+-            return
++            if result is None or not result.chain:
++                return
++
++            targets = [
++                comp for comp in result.chain
++                if isinstance(comp, Plain) and has_marker(comp.text or "")
++            ]
++            if not targets:
++                return
+ 
+-        try:
+             saved = 0
+             for comp in targets:
+                 text = comp.text or ""
+@@ -1037,7 +1038,7 @@
+                         saved += 1
+                     except Exception as e:  # noqa: BLE001
+                         logger.warning(
+-                            f"[tool_xml_guard] 补录失败（{type(e).__name__}）req={_rid(event)}")
++                            f"[tool_xml_guard] 补录失败（{type(e).__name__}），继续清洗 req={_rid(event)}")
+                 comp.text = finalize_text(text)
+             result.chain = [
+                 c for c in result.chain
+@@ -1056,5 +1057,16 @@
+                 event.stop_event()
+                 return
+             logger.info(f"[tool_xml_guard] 已把控制标记从消息里删掉 req={_rid(event)}")
++        except asyncio.CancelledError:
++            # 先 stop，再原样抛出；不静默吞掉取消。
++            self._stop(event, "清洗被取消")
++            raise
+         except Exception as e:  # noqa: BLE001
+             self._stop(event, f"清洗异常（{type(e).__name__}）")
++        except BaseException as e:  # noqa: BLE001
++            # 非 CancelledError 的 BaseException（SystemExit / KeyboardInterrupt 等）：
++            # 先 stop，再原样抛出。核心 ResultDecorateStage 仍可能捕获它并继续检查
++            # is_stopped()，这是已知边界；插件侧保证已停止，不静默吞掉。
++            self._stop(event, f"清洗被中断（{type(e).__name__}）")
++            raise
++

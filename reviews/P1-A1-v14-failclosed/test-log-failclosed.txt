@@ -1,0 +1,66 @@
+
+---- 一、正常清洗回归 ----
+[12:50:33.549] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_fc14.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+PASS  正常清洗：正文保留   ['前缀A  后缀B']
+PASS  正常清洗：不 stop
+[12:50:33.550] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_fc14.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+PASS  完整标记：清成两个空格   ['前缀A  后缀B']
+
+---- 二、故障注入（全部应 stop） ----
+[12:50:33.551] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[12:50:33.551] [astrbot_plugin_tool_xml_guard] [WARN] [v4.29.4] [rbtest_fc14.tool_xml_guard:1000]: [tool_xml_guard] _stop 清链失败（RuntimeError）req=-
+PASS  get_result 异常 → stop
+[12:50:33.552] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  chain 遍历异常 → stop
+[12:50:33.552] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  comp.text 访问异常 → stop
+[12:50:33.553] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  has_marker 异常 → stop（本次缺陷）
+[12:50:33.553] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  parse_invokes 异常 → stop
+[12:50:33.554] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  finalize_text 异常 → stop
+
+---- 三、save_proposal 异常：记 warning，继续清洗 ----
+[12:50:33.554] [astrbot_plugin_tool_xml_guard] [WARN] [v4.29.4] [rbtest_fc14.tool_xml_guard:1040]: [tool_xml_guard] 补录失败（RuntimeError），继续清洗 req=-
+[12:50:33.555] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_fc14.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+PASS  save_proposal 异常：不 stop
+PASS  save_proposal 异常：标记不泄漏   [' 后缀B']
+
+---- 四、_stop 自身失败不二次抛 ----
+PASS  stop_event 自身抛异常：guard 不二次抛
+
+---- 五、CancelledError：先 stop，再重新抛出 ----
+[12:50:33.556] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗被取消，按 fail-closed 停止发送 req=-
+PASS  CancelledError：重新抛出
+PASS  CancelledError：先 stop
+
+---- 六、非 CancelledError 的 BaseException：先 stop 再抛出 ----
+[12:50:33.556] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗被中断（KeyboardInterrupt），按 fail-closed 停止发送 req=-
+PASS  KeyboardInterrupt：重新抛出
+PASS  KeyboardInterrupt：先 stop
+
+---- 七、真实 ResultDecorateStage 集成（has_marker 异常） ----
+[12:50:33.557] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[12:50:33.557] [Core] [INFO] [result_decorate.stage:185]: harness - guard stopped event propagation.
+PASS  集成：has_marker 异常 → stop
+PASS  集成：has_marker 异常 → 无出站   []
+[12:50:33.558] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_fc14.tool_xml_guard:994]: [tool_xml_guard] 清洗被取消，按 fail-closed 停止发送 req=-
+[12:50:33.559] [Core] [ERRO] [v4.29.4] [result_decorate.stage:182]: Traceback (most recent call last):
+  File "/AstrBot/astrbot/core/pipeline/result_decorate/stage.py", line 173, in process
+    await handler.handler(event)
+  File "/tmp/rbtest_fc14/test_failclosed_v14.py", line 253, in handler
+    await self._fn(event)
+  File "/tmp/rbtest_fc14/tool_xml_guard.py", line 1042, in guard
+    comp.text = finalize_text(text)
+                ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/rbtest_fc14/test_failclosed_v14.py", line 185, in boom_cancel
+    raise asyncio.CancelledError()
+asyncio.exceptions.CancelledError
+
+[12:50:33.559] [Core] [INFO] [result_decorate.stage:185]: harness - guard stopped event propagation.
+PASS  集成：CancelledError → stop
+PASS  集成：CancelledError → 无出站   []
+
+==== 汇总 ====
+ALL PASS
