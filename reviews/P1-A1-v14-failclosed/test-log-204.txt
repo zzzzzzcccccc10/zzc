@@ -78,15 +78,15 @@ PASS  CRLF 代码块逐字保留（缩进/尾随空格/换行）   '   ```python
 PASS  CRLF 闭合行带空格也能识别   '```\r\n代码\r\n```   \r\n正文 \r\n'
 
 ---- 六、装饰钩子：正常清洗 ----
-[12:50:38.235] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.490] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  guard 清洗后保留正文
 PASS  guard 正常时不 stop
-[12:50:38.236] [astrbot_plugin_tool_xml_guard] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1055]: [tool_xml_guard] 清洗后为空，停止发送 req=-
+[13:04:48.491] [astrbot_plugin_tool_xml_guard] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1055]: [tool_xml_guard] 清洗后为空，停止发送 req=-
 PASS  清洗后为空 → stop_event
 PASS  清洗后为空 → 链清空
 
 ---- 七、fail-closed ----
-[12:50:38.236] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[13:04:48.492] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
 PASS  清洗抛异常 → stop_event（不放行原文）
 PASS  清洗抛异常 → 链清空
 PASS  清洗抛异常 → 原始标记没有留下
@@ -109,56 +109,55 @@ PASS  运行时：registry 按 priority 降序返回（大的先执行）   ['pr
 PASS  运行时：默认优先级按 0 处理
 
 ---- 九、多气泡：拆前清洗 ----
-[12:50:38.249] [astrbot_plugin_multi_bubble] [INFO] [rbtest_p1a_fix.multi_bubble:285]: [multi_bubble] 想 1.6s 再开口
+[13:04:48.511] [astrbot_plugin_multi_bubble] [INFO] [rbtest_p1a_fix.multi_bubble:285]: [multi_bubble] 想 1.6s 再开口
 PASS  拆前清洗：completion_text 不含 DSML   '第一句话说完了。\n第二句话也在这里，而且足够长让它被拆开。第三句话继续补充细节，'
 PASS  拆前清洗：待补发气泡不含 DSML
 
 ---- 十、多气泡：补发前清洗 / 空跳过 / 异常中止 ----
-[12:50:38.250] [astrbot_plugin_multi_bubble] [INFO] [rbtest_p1a_fix.multi_bubble:201]: [multi_bubble] 清洗后为空，跳过这条气泡 req=-
 PASS  补发内容不含 DSML   ['干净一句', '第二句正常']
 PASS  清洗后为空的跳过不发   ['干净一句', '第二句正常']
-[12:50:38.251] [astrbot_plugin_multi_bubble] [WARN] [v4.29.4] [rbtest_p1a_fix.multi_bubble:196]: [multi_bubble] 补发清洗失败，中止剩余补发（RuntimeError）req=-
 PASS  补发清洗异常 → 中止剩余（一条都不发）
 PASS  发送失败日志含类型和 req   [multi_bubble] 追加气泡失败（RuntimeError），中止剩余补发 req=req123
 PASS  发送失败日志不含异常消息   [multi_bubble] 追加气泡失败（RuntimeError），中止剩余补发 req=req123
-PASS  发送失败 → 中止剩余（只尝试 1 条）   ['attempt']
+PASS  发送失败 → 中止剩余（只尝试 1 条）   ['attempt'][13:04:48.513] [astrbot_plugin_multi_bubble] [INFO] [rbtest_p1a_fix.multi_bubble:201]: [multi_bubble] 清洗后为空，跳过这条气泡 req=-
+[13:04:48.514] [astrbot_plugin_multi_bubble] [WARN] [v4.29.4] [rbtest_p1a_fix.multi_bubble:196]: [multi_bubble] 补发清洗失败，中止剩余补发（RuntimeError）req=-
+
 PASS  中止日志含类型和 req   ['[multi_bubble] 追加气泡失败（RuntimeError），中止剩余补发 req=req456']
 PASS  after_sent 异常日志含类型   [multi_bubble] 补发调度失败（AttributeError）req=-
 PASS  after_sent 异常日志不含异常正文   [multi_bubble] 补发调度失败（AttributeError）req=-
 
 ---- 十一、多气泡：预处理失败取消拆分 ----
-[12:50:38.252] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.multi_bubble:254]: [multi_bubble] 预处理清洗失败，取消本轮拆分/补发（RuntimeError）req=-
+[13:04:48.515] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.multi_bubble:254]: [multi_bubble] 预处理清洗失败，取消本轮拆分/补发（RuntimeError）req=-
 PASS  预处理异常 → 不排队补发
 PASS  预处理异常 → 原文保持不动（交给管道清洗）
 
 ---- 十二、propose_change 两种格式入箱 ----
-[12:50:38.271] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1053]: [tool_xml_guard] 从 XML 里救回 1 条提案，已入箱
+[13:04:48.534] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1053]: [tool_xml_guard] 从 XML 里救回 1 条提案，已入箱
 PASS  普通 XML 提案入箱   
-## 2026-11-22 12:50 · 她随时提（工具
-[12:50:38.271] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
-[12:50:38.289] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1053]: [tool_xml_guard] 从 XML 里救回 1 条提案，已入箱
-[12:50:38.289] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1055]: [tool_xml_guard] 清洗后为空，停止发送 req=-
+## 2026-11-22 13:04 · 她随时提（工具
+[13:04:48.534] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.551] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1053]: [tool_xml_guard] 从 XML 里救回 1 条提案，已入箱
+[13:04:48.551] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1055]: [tool_xml_guard] 清洗后为空，停止发送 req=-
 PASS  DSML 包裹提案入箱   · 她随时提（工具XML补录）· 待批
 范围：背景
 提案：加个喝水提醒
 理由：
 
 PASS  DSML 提案（第二种闭合）→ 清洗后为空 → 不发送
-[12:50:38.290] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.552] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  代码块内提案示例不入箱：```
-[12:50:38.291] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.553] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  代码块内提案示例不入箱：~~~
-[12:50:38.292] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.554] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  代码块内提案示例不入箱：four
-[12:50:38.292] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.555] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  代码块内提案示例不入箱：inline
-[12:50:38.293] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.555] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  四反引号块内字面量三反引号之后的提案不入箱   ML补录）· 待批
 范围：背景
 提案：加个喝水提醒
 理由：
 
-[12:50:38.294] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
 PASS  未闭合围栏后的假提案不入箱   ML补录）· 待批
 范围：背景
 提案：加个喝水提醒
@@ -166,7 +165,6 @@ PASS  未闭合围栏后的假提案不入箱   ML补录）· 待批
 
 
 ---- 十三、读取结果失败 fail-closed ----
-[12:50:38.295] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
 PASS  读取结果失败 → stop_event
 
 ---- 十四、P1-A2 v7 规范案例 1–31 ----
@@ -198,8 +196,7 @@ PASS  v7 规范 #25   '<｜｜DSML｜｜ calls name="a>b'
 PASS  v7 规范 #26   '正文'
 PASS  v7 规范 #27   '<｜｜DSML｜｜ calls>正文</｜｜DSML｜｜ invoke>'
 PASS  v7 规范 #28   '</｜｜DSML｜｜ invoke> 前缀'
-PASS  v7 规范 #29   ' 后缀'[12:50:38.295] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1000]: [tool_xml_guard] _stop 清链失败（RuntimeError）req=-
-
+PASS  v7 规范 #29   ' 后缀'
 PASS  v7 规范 #30   '前缀A  后缀B'
 PASS  v7 规范 #31   ''
 
@@ -222,11 +219,8 @@ PASS  _scan_attrs UNTERMINATED_ATTRIBUTE   UNTERMINATED_ATTRIBUTE
 PASS  _scan_attrs MISSING_END   MISSING_END
 
 ---- 十七、P1-A2 fail-closed 注入（三条链路） ----
-[12:50:38.299] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
 PASS  注入 _code_regions → 不发送（发送次数 0）
-[12:50:38.300] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
 PASS  注入 _scan_attrs → 不发送（发送次数 0）
-[12:50:38.300] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
 PASS  注入 _match_r1 → 不发送（发送次数 0）
 
 ---- 十八、P1-A2 幂等 + 性能 ----
@@ -235,7 +229,13 @@ PASS  P1-A2 幂等：R2-A   '前缀A  后缀'
 PASS  P1-A2 幂等：R3   '前缀A  后缀B'
 PASS  P1-A2 幂等：引号保护   '「<｜｜DSML｜｜ calls>示例</｜｜DSML｜｜ calls>」'
 PASS  P1-A2 幂等：CRLF 跨段   '第一段「\r\n正文\r\n\r\n第二段结尾」'
-PASS  5KB 文本 < 10ms   5.82ms
+[13:04:48.556] [astrbot_plugin_tool_xml_guard] [INFO] [rbtest_p1a_fix.tool_xml_guard:1059]: [tool_xml_guard] 已把控制标记从消息里删掉 req=-
+[13:04:48.557] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[13:04:48.557] [Core] [WARN] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:1000]: [tool_xml_guard] _stop 清链失败（RuntimeError）req=-
+[13:04:48.562] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[13:04:48.562] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+[13:04:48.563] [astrbot_plugin_tool_xml_guard] [ERRO] [v4.29.4] [rbtest_p1a_fix.tool_xml_guard:994]: [tool_xml_guard] 清洗异常（RuntimeError），按 fail-closed 停止发送 req=-
+PASS  5KB 文本 < 10ms   5.83ms
 
 ---- 十九、2026-11-20 修订：第二种闭合形式 `<｜｜DSML｜｜ /name>` ----
 PASS  新闭合：完整新闭合   ''

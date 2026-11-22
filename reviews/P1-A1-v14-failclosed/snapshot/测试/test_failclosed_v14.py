@@ -163,20 +163,31 @@ try:
 finally:
     txg.save_proposal = old
 
-print("\n---- 四、_stop 自身失败不二次抛 ----")
+print("\n---- 四、_stop 自身失败不二次抛（注入 finalize 异常，确保进入 _stop） ----")
 
 
 class BrokenStop(Ev):
+    def __init__(self, text):
+        super().__init__(text)
+        self.stop_calls = 0
+
     def stop_event(self):
+        self.stop_calls += 1
         raise RuntimeError("stop_event")
 
 
-bs = BrokenStop("x")
+old = patch("finalize_text", boom_rt)
 try:
-    asyncio.run(g.guard(bs))
-    ok("stop_event 自身抛异常：guard 不二次抛", True)
-except BaseException as e:
-    ok("stop_event 自身抛异常：guard 不二次抛", False, type(e).__name__)
+    bs = BrokenStop(f"前缀A {DSML} calls> 后缀B")
+    try:
+        asyncio.run(g.guard(bs))
+        ok("双重故障：guard 不二次抛", True)
+    except BaseException as e:
+        ok("双重故障：guard 不二次抛", False, type(e).__name__)
+    ok("双重故障：stop_event 被调用", bs.stop_calls == 1, bs.stop_calls)
+    ok("双重故障：清链成功", list(bs._result.chain) == [], repr(bs._result.chain))
+finally:
+    txg.finalize_text = old
 
 print("\n---- 五、CancelledError：先 stop，再重新抛出 ----")
 
@@ -322,13 +333,23 @@ class StageEv:
         self.sent.append("STREAMING")
 
 
-async def run_stage(text):
+class BrokenStageEv(StageEv):
+    def __init__(self, text):
+        super().__init__(text)
+        self.stop_calls = 0
+
+    def stop_event(self):
+        self.stop_calls += 1
+        raise RuntimeError("stop_event")
+
+
+async def run_stage(text, ev_cls=StageEv):
     ctx = PipelineContext(astrbot_config=CFG, plugin_manager=FakePluginManager(), astrbot_config_id="h")
     dec = ResultDecorateStage()
     await dec.initialize(ctx)
     resp = RespondStage()
     await resp.initialize(ctx)
-    ev = StageEv(text)
+    ev = ev_cls(text)
     try:
         gen = dec.process(ev)
         if hasattr(gen, "__aiter__"):
@@ -362,6 +383,24 @@ try:
         ok("集成：CancelledError → 无出站", ev.sent == [], repr(ev.sent))
     finally:
         txg.finalize_text = old
+
+    old = patch("finalize_text", boom_rt)
+    try:
+        ev, err = asyncio.run(run_stage(f"前缀A {DSML} calls> 后缀B", BrokenStageEv))
+        ok("集成：双重故障 stop_event 抛异常 → 被调用", ev.stop_calls == 1, ev.stop_calls)
+        ok("集成：双重故障 stop_event 抛异常 → 清链成功",
+           ev.get_result() is not None and list(ev.get_result().chain) == [], repr(ev.get_result()))
+        ok("集成：双重故障 stop_event 抛异常 → 无出站", ev.sent == [], repr(ev.sent))
+    finally:
+        txg.finalize_text = old
+
+    old = patch("has_marker", boom_kb)
+    try:
+        ev, err = asyncio.run(run_stage(f"前缀A {DSML} calls> 后缀B"))
+        ok("集成：KeyboardInterrupt → stop", ev.stopped is True, err)
+        ok("集成：KeyboardInterrupt → 无出站", ev.sent == [], repr(ev.sent))
+    finally:
+        txg.has_marker = old
 finally:
     rds.star_handlers_registry, rds.star_map = old_reg, old_map
 

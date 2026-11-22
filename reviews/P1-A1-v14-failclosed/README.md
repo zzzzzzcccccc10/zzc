@@ -15,7 +15,7 @@
 
 ## 测试
 
-- 新增 `snapshot/测试/test_failclosed_v14.py`：19 项，ALL PASS；
+- 新增 `snapshot/测试/test_failclosed_v14.py`：**27 项，ALL PASS**（含双重故障、KeyboardInterrupt 集成）；
 - v14 原 204 项回归：ALL PASS；
 - 日志：`test-log-failclosed.txt`、`test-log-204.txt`；diff：`fix.diff`。
 
@@ -30,4 +30,5 @@ docker exec -w /AstrBot -e PYTHONPATH=/AstrBot -e RB_DIR=/tmp/rbtest_fc14 \
 
 - 真实 `ResultDecorateStage` + 假事件/假发送端；不是真实 QQ/模型 E2E；
 - 核心 `ResultDecorateStage` 仍会捕获 `BaseException`，取消传播被核心截断是已知边界；
+- **双重故障边界**：若清链与 `stop_event` 均失败，不能宣称绝对 fail-closed。当前用例覆盖“`stop_event` 失败、清链成功 → 无出站”，未覆盖两者同时失败；
 - v6 快照与 v14 基准提交均未改动。
