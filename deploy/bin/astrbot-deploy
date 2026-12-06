@@ -1,0 +1,6 @@
+#!/bin/sh
+# astrbot-deploy entry wrapper, v59 first batch, safe refusal only.
+# 冻结的安装树/信任/VERSION/SHA 前置尚未落实；wrapper 本批不 exec helper、不做状态变更。
+# v40/v41：wrapper 前置失败统一 exit 10 + 固定单行 JSON（printf 内建，无重定向）。
+printf '%s\n' '{"v":1,"exit":10,"outcome":"preflight_failed","attempt_id":null,"reason":"preflight_failed"}'
+exit 10

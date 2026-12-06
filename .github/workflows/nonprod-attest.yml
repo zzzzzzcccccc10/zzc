@@ -1,0 +1,114 @@
+﻿# 草案：非生产测试包签名（默认不生效；未推送、未运行）
+# 事件仅匹配一个明确的非生产受审分支 push；不依赖 workflow_dispatch
+# （手动运行要求 workflow 已在默认分支，本边界不改默认分支）。
+# 构建 job 只读、无 OIDC/证明权限；签名 job 只处理构建产出的预期制品。
+name: nonprod-test-attestation
+
+on:
+  push:
+    branches:
+      - nonprod-attestation
+
+permissions: {}
+
+env:
+  EXPECTED_REPO: zzzzzzcccccc10/zzc
+  EXPECTED_REF: refs/heads/nonprod-attestation
+
+jobs:
+  build:
+    if: github.repository == 'zzzzzzcccccc10/zzc' && github.ref == 'refs/heads/nonprod-attestation'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      commit: ${{ steps.build.outputs.commit }}
+    steps:
+      - name: checkout exact pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: verify checked-out commit is the trigger commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: build and hash
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REPOSITORY}" = "${EXPECTED_REPO}"
+          test "${GITHUB_REF}" = "${EXPECTED_REF}"
+          printf '%s' "${GITHUB_SHA}" | grep -Eq '^[0-9a-f]{40}$'
+          PKG="dist/xiaolian-test-${GITHUB_SHA}.tar.gz"
+          python3 deploy/tools/build_test_package.py \
+            --repo-root . \
+            --out "${PKG}" \
+            --semver 0.1.0 \
+            --source-commit "${GITHUB_SHA}"
+          sha256sum "${PKG}" "${PKG}.receipt.json" > dist/SHA256SUMS
+          DIGEST="$(sha256sum "${PKG}" | awk '{print $1}')"
+          printf 'digest=%s\n' "${DIGEST}" >> "${GITHUB_OUTPUT}"
+          printf 'commit=%s\n' "${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+
+      - name: upload public test artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nonprod-package
+          path: dist/**
+          retention-days: 7
+
+  attest:
+    needs: build
+    if: github.repository == 'zzzzzzcccccc10/zzc' && github.ref == 'refs/heads/nonprod-attestation'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: download built package only
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: nonprod-package
+          path: dist
+
+      - name: verify artifact digest and source commit
+        shell: bash
+        env:
+          EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}
+          EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${EXPECTED_DIGEST}" | grep -Eq '^[0-9a-f]{64}$'
+          printf '%s' "${EXPECTED_COMMIT}" | grep -Eq '^[0-9a-f]{40}$'
+          # 签名对象必须属于本次触发的固定提交，禁止任意构建产物或自报版本。
+          test "${EXPECTED_COMMIT}" = "${GITHUB_SHA}"
+          PKG="dist/xiaolian-test-${GITHUB_SHA}.tar.gz"
+          test -f "${PKG}"
+          echo "${EXPECTED_DIGEST}  ${PKG}" | sha256sum -c -
+
+      - name: attest downloaded artifact only
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/xiaolian-test-${{ github.sha }}.tar.gz
+
+      - name: collect bundle and upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "${{ steps.attest.outputs.bundle-path }}" dist/attestation.jsonl
+
+      - name: upload public test artifacts and bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nonprod-package-and-bundle
+          path: dist/**
+          retention-days: 7
